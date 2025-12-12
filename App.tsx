@@ -1,37 +1,58 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
+import { useEffect } from 'react';
 import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-
+  StatusBar,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  View,
+  PermissionsAndroid,
+  Alert,
+} from 'react-native';
+import messaging from '@react-native-firebase/messaging';
 function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+  const requestPermission = async () => {
+    try {
+      const result = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+      );
+      console.log(
+        'resalt**',
+        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+      );
+      if (result === PermissionsAndroid.RESULTS.GRANTED) {
+        console.log('You can use the notification');
+        requestToken();
+      } else {
+        Alert.alert('Notification permission denied');
+      }
+    } catch (err) {
+      console.log(err);
+    }
+  };
 
-  return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
-}
+  const requestToken = async () => {
+    try {
+      await messaging().registerDeviceForRemoteMessages();
+      const token = await messaging().getToken();
+      console.log('FCM Token:', token);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+  useEffect(() => {
+    const unsubscribe = messaging().onMessage(async remoteMessage => {
+      Alert.alert('A new FCM message arrived!', JSON.stringify(remoteMessage));
+    });
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
+    return unsubscribe;
+  }, []);
+  useEffect(() => {
+    requestPermission();
+  }, []);
 
   return (
     <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
+      <Text>Push Notification </Text>
     </View>
   );
 }
@@ -39,6 +60,8 @@ function AppContent() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
 
